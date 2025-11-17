@@ -1,0 +1,25 @@
+tawla31/
+│
+├─ app.py
+├─ data/
+│   └─ users.xml
+├─ static/
+│   ├─ css/
+│   │   └─ styles.css
+│   ├─ js/
+│   │   └─ game.js
+│   └─elements
+│        ├─ 1.png
+│        ├─ 2.png
+│        ├─ 3.png
+│        ├─ 4.png
+│        ├─ 5.png
+│        ├─6.png
+│        ├─black.png
+│        └─white.png   
+└─ templates/
+    ├─ base.html
+    ├─ index.html
+    ├─ login.html
+    ├─ register.html
+    └─ game.html

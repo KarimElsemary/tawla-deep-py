@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Tawla 31{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Welcome to Tawla 31</h1>
+    <p class="subtitle">The classic backgammon game - first to 31 points wins!</p>
+    
+    {% if session.username %}
+        <div class="action-buttons">
+            <a href="{{ url_for('quickplay') }}" class="btn btn-primary">Quick Play</a>
+        </div>
+    {% else %}
+        <div class="action-buttons">
+            <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Play</a>
+            <a href="{{ url_for('register') }}" class="btn btn-secondary">Register</a>
+        </div>
+    {% endif %}
+</div>
+
+{% if session.username %}
+<div class="game-sessions">
+    <h2>Available Games</h2>
+    
+    {% if sessions %}
+        <div class="sessions-list">
+            {% for sess in sessions %}
+                <div class="session-card">
+                    <div class="session-info">
+                        <strong>Game {{ sess.id }}</strong>
+                        <span class="status {{ sess.status }}">{{ sess.status.upper() }}</span>
+                    </div>
+                    <div class="players">
+                        <span>Player 1: {{ sess.player1 or "Waiting..." }}</span>
+                        <span>Player 2: {{ sess.player2 or "Waiting..." }}</span>
+                    </div>
+                    <div class="session-actions">
+                        {% if sess.status == "waiting" and sess.player1 != session.username and sess.player2 == "" %}
+                            <form method="POST" action="{{ url_for('join_session') }}" style="display: inline;">
+                                <input type="hidden" name="session_id" value="{{ sess.id }}">
+                                <button type="submit" class="btn btn-small">Join Game</button>
+                            </form>
+                        {% elif sess.player1 == session.username or sess.player2 == session.username %}
+                            <a href="{{ url_for('game_session', session_id=sess.id) }}" class="btn btn-small">Enter Game</a>
+                        {% else %}
+                            <a href="{{ url_for('game_session', session_id=sess.id) }}" class="btn btn-small">Spectate</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No active games. Start one with Quick Play!</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="rules">
+    <h2>How to Play</h2>
+    <div class="rules-list">
+        <div class="rule">
+            <h3>🎲 Setup</h3>
+            <p>Each player starts with 15 checkers. White starts at point 23, Black at point 5.</p>
+        </div>
+        <div class="rule">
+            <h3>➡️ Movement</h3>
+            <p>White moves clockwise (decreasing point numbers), Black moves counter-clockwise (increasing point numbers).</p>
+        </div>
+        <div class="rule">
+            <h3>⭐ First Checker Rule</h3>
+            <p>You must move your first checker (from point 23 for White, point 5 for Black) before moving any others.</p>
+        </div>
+        <div class="rule">
+            <h3>🏆 Winning</h3>
+            <p>First player to reach 31 points wins the match. Points are scored based on opponent's remaining checkers.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

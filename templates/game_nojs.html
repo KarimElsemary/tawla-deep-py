@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+
+{% block title %}Game | Tawla 31{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h1 class="title">Tawla 31</h1>
+    
+    <div class="game-info">
+        <div class="player-info">
+            <div class="player white-player {% if game_state.turn == 'white' %}active-turn{% endif %}">
+                <strong>White (Player 1):</strong> {{ session.player1 if user_color == 'white' else opponent }}
+                <div class="score">Game Score: <span>{{ game_state.gameScore.white }}</span></div>
+                <div class="checkers-left">Checkers: <span>{{ game_state.checkersLeft.white }}</span></div>
+            </div>
+            <div class="player black-player {% if game_state.turn == 'black' %}active-turn{% endif %}">
+                <strong>Black (Player 2):</strong> {{ session.player2 if user_color == 'black' else opponent }}
+                <div class="score">Game Score: <span>{{ game_state.gameScore.black }}</span></div>
+                <div class="checkers-left">Checkers: <span>{{ game_state.checkersLeft.black }}</span></div>
+            </div>
+        </div>
+        
+        <div class="game-controls">
+            <div class="turn-indicator">
+                <span>
+                    {% if game_state.phase == "opening-roll" %}
+                        🎲 Roll for turn order!
+                    {% else %}
+                        {{ game_state.turn.upper() }}'s turn
+                    {% endif %}
+                </span>
+            </div>
+            
+            <div class="dice-controls">
+                {% if user_color in ['white', 'black'] %}
+                    {% if game_state.phase == "opening-roll" %}
+                        <!-- Turn Order Phase -->
+                        <div class="turn-order-section">
+                            <div class="player-rolls">
+                                <div class="player-roll">
+                                    <div class="player-label">White Roll:</div>
+                                    <div class="dice-turn">
+                                        {% if game_state.dice.starterRollWhite %}
+                                            <img src="/static/elements/{{ game_state.dice.starterRollWhite }}.png" alt="Dice {{ game_state.dice.starterRollWhite }}">
+                                        {% else %}
+                                            ?
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="player-roll">
+                                    <div class="player-label">Black Roll:</div>
+                                    <div class="dice-turn">
+                                        {% if game_state.dice.starterRollBlack %}
+                                            <img src="/static/elements/{{ game_state.dice.starterRollBlack }}.png" alt="Dice {{ game_state.dice.starterRollBlack }}">
+                                        {% else %}
+                                            ?
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% if (not game_state.dice.starterRollWhite and user_color == 'white') or 
+                                  (not game_state.dice.starterRollBlack and user_color == 'black') %}
+                            <form method="POST">
+                                <button type="submit" name="roll_dice" value="true" class="turn-order-btn">Roll for Turn</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <!-- Main Game Phase -->
+                        <div class="main-dice-section">
+                            <div class="dice-main">
+                                <div class="dice">
+                                    {% if game_state.dice.die1 %}
+                                        <img src="/static/elements/{{ game_state.dice.die1 }}.png" alt="Dice {{ game_state.dice.die1 }}">
+                                    {% else %}
+                                        ?
+                                    {% endif %}
+                                </div>
+                                <div class="dice">
+                                    {% if game_state.dice.die2 %}
+                                        <img src="/static/elements/{{ game_state.dice.die2 }}.png" alt="Dice {{ game_state.dice.die2 }}">
+                                    {% else %}
+                                        ?
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if game_state.turn == user_color and not game_state.dice.die1 %}
+                            <form method="POST">
+                                <button type="submit" name="roll_dice" value="true" class="roll-btn">Roll Dice</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="spectator-notice">
+                        You are spectating this game
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Debug Info (can be removed in production) -->
+    <div style="background: #ff4444; color: white; padding: 10px; margin: 10px 0; border-radius: 5px;">
+        <strong>Debug Info:</strong><br>
+        User Color: {{ user_color }}<br>
+        Game Turn: {{ game_state.turn }}<br>
+        Game Phase: {{ game_state.phase }}<br>
+        Possible Sources: {{ possible_sources }}<br>
+        Selected From: {{ selected_from_index }}<br>
+        Possible Destinations: {{ possible_destinations }}
+    </div>
+
+    <!-- Movement Guide -->
+    <div class="movement-guide">
+        <div class="movement-sequence">
+            <strong>Black Movement:</strong> P5→P0 → P11→P6 → P12→P17 → P18→P23
+        </div>
+        <div class="movement-sequence">
+            <strong>White Movement:</strong> P23→P18 → P17→P12 → P11→P6 → P5→P0
+        </div>
+    </div>
+
+    <!-- Move Instructions (also valid for bearing-off phase) -->
+    {% if user_color in ['white', 'black'] 
+          and game_state.turn == user_color 
+          and game_state.phase in ['normal', 'bearing-off'] %}
+    <div class="move-instructions">
+        <div class="instructions-title">How to Move:</div>
+        <div class="instructions-text">
+            {% if not selected_from_index %}
+                ➡️ Click on any <span style="color: yellow;">yellow-highlighted</span> point to select a checker to move
+            {% else %}
+                ➡️ Selected point {{ selected_from_index }}. 
+                Click on any <span style="color: #00ff00;">green-highlighted</span> point to move there
+                {% if 'bear_off' in possible_destinations %}
+                    <br>✅ This checker can also be <strong>borne off</strong> using the button below the board.
+                {% endif %}
+            {% endif %}
+            {% if not game_state.firstCheckerMoved[user_color] %}
+                <br>⭐ <strong>FIRST CHECKER RULE:</strong> You must move your first checker from point 
+                {% if user_color == 'white' %}23{% else %}5{% endif %} 
+                to the enemy zone 
+                {% if user_color == 'white' %}(P0–P5){% else %}(P18–P23){% endif %} 
+                before moving any other checkers!
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Game Board -->
+    <div class="board-wrapper">
+        <div id="board">
+            <!-- Group 0 (Bottom Right, points 0–5) -->
+            <div class="point-group" id="group-0">
+                {% for i in range(6) %}
+                <div class="point-rect 
+                    {% if i == selected_from_index %}selected-source{% endif %}
+                    {% if i in possible_sources and not selected_from_index %}possible-source{% endif %}
+                    {% if i in possible_destinations %}possible-destination{% endif %}
+                    {% if not game_state.firstCheckerMoved.black and i == 5 %}first-checker{% endif %}"
+                    data-point-index="{{ i }}">
+                    
+                    <div class="point-info-label">
+                        P{{ i }}<br>
+                        W:{{ game_state.board[i].white }} B:{{ game_state.board[i].black }}
+                    </div>
+                    
+                    {% if not selected_from_index %}
+                        <!-- Selection form -->
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <!-- Movement form -->
+                        {% if i in possible_destinations %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ selected_from_index }}">
+                            <input type="hidden" name="to_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <div class="point-button">
+                            {% if game_state.board[i].white > 0 %}
+                                <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                <img src="/static/elements/white.png" class="checker-img-white">
+                            {% elif game_state.board[i].black > 0 %}
+                                <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                <img src="/static/elements/black.png" class="checker-img-black">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Group 1 (Bottom Left, points 6–11) -->
+            <div class="point-group" id="group-1">
+                {% for i in range(6, 12) %}
+                <div class="point-rect 
+                    {% if i == selected_from_index %}selected-source{% endif %}
+                    {% if i in possible_sources and not selected_from_index %}possible-source{% endif %}
+                    {% if i in possible_destinations %}possible-destination{% endif %}"
+                    data-point-index="{{ i }}">
+                    
+                    <div class="point-info-label">
+                        P{{ i }}<br>
+                        W:{{ game_state.board[i].white }} B:{{ game_state.board[i].black }}
+                    </div>
+                    
+                    {% if not selected_from_index %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        {% if i in possible_destinations %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ selected_from_index }}">
+                            <input type="hidden" name="to_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <div class="point-button">
+                            {% if game_state.board[i].white > 0 %}
+                                <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                <img src="/static/elements/white.png" class="checker-img-white">
+                            {% elif game_state.board[i].black > 0 %}
+                                <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                <img src="/static/elements/black.png" class="checker-img-black">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Group 2 (Top Left, points 12–17) -->
+            <div class="point-group" id="group-2">
+                {% for i in range(12, 18) %}
+                <div class="point-rect 
+                    {% if i == selected_from_index %}selected-source{% endif %}
+                    {% if i in possible_sources and not selected_from_index %}possible-source{% endif %}
+                    {% if i in possible_destinations %}possible-destination{% endif %}"
+                    data-point-index="{{ i }}">
+                    
+                    <div class="point-info-label">
+                        P{{ i }}<br>
+                        W:{{ game_state.board[i].white }} B:{{ game_state.board[i].black }}
+                    </div>
+                    
+                    {% if not selected_from_index %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        {% if i in possible_destinations %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ selected_from_index }}">
+                            <input type="hidden" name="to_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <div class="point-button">
+                            {% if game_state.board[i].white > 0 %}
+                                <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                <img src="/static/elements/white.png" class="checker-img-white">
+                            {% elif game_state.board[i].black > 0 %}
+                                <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                <img src="/static/elements/black.png" class="checker-img-black">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Group 3 (Top Right, points 18–23) -->
+            <div class="point-group" id="group-3">
+                {% for i in range(18, 24) %}
+                <div class="point-rect 
+                    {% if i == selected_from_index %}selected-source{% endif %}
+                    {% if i in possible_sources and not selected_from_index %}possible-source{% endif %}
+                    {% if i in possible_destinations %}possible-destination{% endif %}
+                    {% if not game_state.firstCheckerMoved.white and i == 23 %}first-checker{% endif %}"
+                    data-point-index="{{ i }}">
+                    
+                    <div class="point-info-label">
+                        P{{ i }}<br>
+                        W:{{ game_state.board[i].white }} B:{{ game_state.board[i].black }}
+                    </div>
+                    
+                    {% if not selected_from_index %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        {% if i in possible_destinations %}
+                        <form method="POST">
+                            <input type="hidden" name="from_index" value="{{ selected_from_index }}">
+                            <input type="hidden" name="to_index" value="{{ i }}">
+                            <button type="submit" class="point-button">
+                                {% if game_state.board[i].white > 0 %}
+                                    <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                    <img src="/static/elements/white.png" class="checker-img-white">
+                                {% elif game_state.board[i].black > 0 %}
+                                    <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                    <img src="/static/elements/black.png" class="checker-img-black">
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <div class="point-button">
+                            {% if game_state.board[i].white > 0 %}
+                                <div class="checker-label-white">{{ game_state.board[i].white }}</div>
+                                <img src="/static/elements/white.png" class="checker-img-white">
+                            {% elif game_state.board[i].black > 0 %}
+                                <div class="checker-label-black">{{ game_state.board[i].black }}</div>
+                                <img src="/static/elements/black.png" class="checker-img-black">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cancel Selection Button -->
+    {% if selected_from_index %}
+    <div class="destination-selection">
+        <h3>Selected Point {{ selected_from_index }}</h3>
+        <form method="POST">
+            <button type="submit" name="cancel_move" value="true" class="cancel-btn">Cancel Selection</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Bear off button (when allowed) -->
+    {% if selected_from_index 
+          and 'bear_off' in possible_destinations 
+          and user_color in ['white', 'black'] 
+          and game_state.turn == user_color %}
+    <div class="bearoff-section">
+        <form method="POST">
+            <input type="hidden" name="from_index" value="{{ selected_from_index }}">
+            <input type="hidden" name="to_index" value="bear_off">
+            <button type="submit" class="bearoff-btn">
+                🏁 Bear off checker from P{{ selected_from_index }}
+            </button>
+        </form>
+    </div>
+    {% endif %}
+    
+    <div class="game-status">
+        {% if game_state.phase == "opening-roll" %}
+            {% if not game_state.dice.starterRollWhite and not game_state.dice.starterRollBlack %}
+                Both players joined! White rolls first for turn order...
+            {% elif game_state.dice.starterRollWhite and not game_state.dice.starterRollBlack %}
+                White rolled {{ game_state.dice.starterRollWhite }}. Waiting for Black to roll...
+            {% elif not game_state.dice.starterRollWhite and game_state.dice.starterRollBlack %}
+                Black rolled {{ game_state.dice.starterRollBlack }}. Waiting for White to roll...
+            {% else %}
+                White: {{ game_state.dice.starterRollWhite }} vs Black: {{ game_state.dice.starterRollBlack }}. 
+                {% if game_state.dice.starterRollWhite > game_state.dice.starterRollBlack %}
+                    White starts! Roll two dice to begin.
+                {% else %}
+                    Black starts! Roll two dice to begin.
+                {% endif %}
+            {% endif %}
+        {% elif game_state.phase in ["normal", "bearing-off"] %}
+            {{ game_state.turn.upper() }}'s turn - 
+            {% if game_state.dice.die1 and game_state.dice.die2 %}
+                Rolled {{ game_state.dice.die1 }} and {{ game_state.dice.die2 }}. 
+                Remaining moves: {{ game_state.dice.remainingMoves }}
+                {% if selected_from_index %}
+                    <br>Selected point {{ selected_from_index }}. Choose destination.
+                {% else %}
+                    <br>Select a checker to move.
+                {% endif %}
+            {% else %}
+                Roll the dice!
+            {% endif %}
+        {% elif game_state.phase == "finished" %}
+            🏆 Game Over! {{ game_state.winner.upper() }} wins with {{ game_state.scores[game_state.winner] }} points!
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

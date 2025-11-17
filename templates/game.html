@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Game | Tawla 31{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h1 class="title">Tawla 31</h1>
+    
+    <div class="game-info">
+        <div class="player-info">
+            <div class="player white-player">
+                <strong>White (Player 1):</strong> {{ session.player1 if user_color == 'white' else opponent }}
+                <div class="score">Game Score: <span id="white-score">0</span></div>
+                <div class="checkers-left">Checkers: <span id="white-checkers">15</span></div>
+            </div>
+            <div class="player black-player">
+                <strong>Black (Player 2):</strong> {{ session.player2 if user_color == 'black' else opponent }}
+                <div class="score">Game Score: <span id="black-score">0</span></div>
+                <div class="checkers-left">Checkers: <span id="black-checkers">15</span></div>
+            </div>
+        </div>
+        
+        <div class="game-controls">
+            <div class="turn-indicator">
+                <span id="current-turn">🎲 Roll for turn order!</span>
+            </div>
+            
+            <div class="dice-controls">
+                {% if user_color in ['white', 'black'] %}
+                    <!-- Turn Order Phase -->
+                    <div class="turn-order-section" id="turn-order-section">
+                        <div class="player-rolls">
+                            <div class="player-roll">
+                                <div class="player-label">White Roll:</div>
+                                <div class="dice-turn" id="white-turn-dice"></div>
+                            </div>
+                            <div class="player-roll">
+                                <div class="player-label">Black Roll:</div>
+                                <div class="dice-turn" id="black-turn-dice"></div>
+                            </div>
+                        </div>
+                        <button class="turn-order-btn" id="roll-turn-btn">Roll for Turn</button>
+                    </div>
+                    
+                    <!-- Main Game Phase -->
+                    <div class="main-dice-section" id="main-dice-section" style="display: none;">
+                        <div class="dice-main">
+                            <div class="dice" id="dice-1"></div>
+                            <div class="dice" id="dice-2"></div>
+                        </div>
+                        <button class="roll-btn" id="roll-main-btn">Roll Dice</button>
+                    </div>
+                {% else %}
+                    <div class="spectator-notice">
+                        You are spectating this game
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="board-wrapper">
+        <div id="board">
+            <!-- Board groups -->
+            <div class="point-group" id="group-0">
+                <div class="point-rect" data-point-index="0"></div>
+                <div class="point-rect" data-point-index="1"></div>
+                <div class="point-rect" data-point-index="2"></div>
+                <div class="point-rect" data-point-index="3"></div>
+                <div class="point-rect" data-point-index="4"></div>
+                <div class="point-rect" data-point-index="5"></div>
+            </div>
+            <div class="point-group" id="group-1">
+                <div class="point-rect" data-point-index="6"></div>
+                <div class="point-rect" data-point-index="7"></div>
+                <div class="point-rect" data-point-index="8"></div>
+                <div class="point-rect" data-point-index="9"></div>
+                <div class="point-rect" data-point-index="10"></div>
+                <div class="point-rect" data-point-index="11"></div>
+            </div>
+            <div class="point-group" id="group-2">
+                <div class="point-rect" data-point-index="12"></div>
+                <div class="point-rect" data-point-index="13"></div>
+                <div class="point-rect" data-point-index="14"></div>
+                <div class="point-rect" data-point-index="15"></div>
+                <div class="point-rect" data-point-index="16"></div>
+                <div class="point-rect" data-point-index="17"></div>
+            </div>
+            <div class="point-group" id="group-3">
+                <div class="point-rect" data-point-index="18"></div>
+                <div class="point-rect" data-point-index="19"></div>
+                <div class="point-rect" data-point-index="20"></div>
+                <div class="point-rect" data-point-index="21"></div>
+                <div class="point-rect" data-point-index="22"></div>
+                <div class="point-rect" data-point-index="23"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-status" id="game-status">
+        Both players joined! White rolls first for turn order...
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.GAME_SESSION_ID = "{{ session_id }}";
+  window.GAME_ROLE       = "{{ role }}";
+  window.GAME_COLOR      = "{{ user_color }}";
+</script>
+
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
+{% endblock %}
